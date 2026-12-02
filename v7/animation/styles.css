@@ -1,0 +1,14 @@
+/* G001 isolated animation styles — presentation only */
+.simulated-field .field-fielder {
+  transition: transform 0.6s ease-out;
+}
+.simulated-field.animating .field-fielder.lead {
+  transform: translate(var(--react-x, 0), var(--react-y, 0));
+}
+@media (prefers-reduced-motion: reduce) {
+  .simulated-field .field-fielder,
+  .simulated-field .outcome-ball {
+    transition: none !important;
+    animation: none !important;
+  }
+}

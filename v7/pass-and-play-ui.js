@@ -423,3 +423,12 @@
    requestAnimationFrame(()=>window.scrollTo(0,0));
  });
 })();
+/* G001 coordinated minimal hook: after existing flight-playing class toggle, invoke isolated controller */
+
+// G001: isolated automatic playback hook. Does not alter game state.
+// Invoked only after the existing lastAnimatedAtBatCount guard.
+if (window.HitLabAutoFlight && match && match.atBats.length > 0) {
+  const latest = match.atBats[match.atBats.length - 1];
+  const field = document.querySelector('.simulated-field');
+  if (field && latest) window.HitLabAutoFlight.play(field, latest.outcome);
+}
