@@ -6,7 +6,7 @@
  // Deterministic outcome overrides are permitted only on loopback QA hosts.
  const localQaHost=['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
  const $=id=>document.getElementById(id);
- let match=null,zone=null,acknowledge=false,lastTurn=null,lastAnimatedAtBatCount=0;
+ let match=null,zone=null,acknowledge=false,lastTurn=null,lastAnimatedAtBatCount=0;window.HitLabAutoFlight?.reset();
  const zones=window.HitLabZoneRules.ZONES;
  if(!localQaHost){$('outcome').value='auto';$('outcome').closest('.simulated-outcome-control').hidden=true;}
  function getNames(id){return $(id).value.trim().split(/\r?\n/).map(x=>x.trim());}
@@ -264,7 +264,7 @@
     try{
      const next=api.newMatch(match.home,match.away,match.innings,match.difficulty||'standard');
      if(!persist(next))return; // Never discard final game in memory on a failed write.
-     match=next;zone=null;acknowledge=false;lastTurn=null;lastAnimatedAtBatCount=0;
+     match=next;zone=null;acknowledge=false;lastTurn=null;lastAnimatedAtBatCount=0;window.HitLabAutoFlight?.reset();
      $('event').textContent='New rematch saved. Pass the phone to the away player.';
      for(const button of zoneRoot.children){button.classList.remove('active');button.setAttribute('aria-pressed','false');}
      render();window.scrollTo(0,0);
@@ -296,7 +296,7 @@
    field.dataset.outcome=latest?.outcome||'';
    if(latest&&match.atBats.length>lastAnimatedAtBatCount){
     const marker=field.querySelector('.outcome-ball');
-    if(marker){marker.classList.remove('flight-playing');void marker.offsetWidth;marker.classList.add('flight-playing');}
+    if(window.HitLabAutoFlight){window.HitLabAutoFlight.play(field,latest.outcome);}else if(marker){marker.classList.remove('flight-playing');void marker.offsetWidth;marker.classList.add('flight-playing');}
     lastAnimatedAtBatCount=match.atBats.length;
    }
   }
@@ -328,7 +328,7 @@
    const away=api.createProfile({id:'maddon',name:$('awayName').value,team:$('awayTeam').value,hand:$('awayHand').value,lineup:getNames('awayLineup')});
    const candidate=api.newMatch(home,away,Number($('innings').value),$('difficulty').value);
    if(!persist(candidate)){$('setupError').textContent='Game not started: V7 save unavailable.';return;}
-   match=candidate;lastAnimatedAtBatCount=0;zone=null;lastTurn=null;acknowledge=false;$('event').textContent='';
+   match=candidate;lastAnimatedAtBatCount=0;window.HitLabAutoFlight?.reset();zone=null;lastTurn=null;acknowledge=false;$('event').textContent='';
    $('setupError').textContent='';render();
   }catch(e){$('setupError').textContent=e.message;}
  };
@@ -395,7 +395,7 @@
    $('event').textContent='V7 match could not be reset. Saved game preserved; free storage or retry.';
    return;
   }
-  match=null;zone=null;lastTurn=null;acknowledge=false;lastAnimatedAtBatCount=0;
+  match=null;zone=null;lastTurn=null;acknowledge=false;lastAnimatedAtBatCount=0;window.HitLabAutoFlight?.reset();
   $('event').textContent='';render();
  };
  setDefaults();
@@ -423,12 +423,3 @@
    requestAnimationFrame(()=>window.scrollTo(0,0));
  });
 })();
-/* G001 coordinated minimal hook: after existing flight-playing class toggle, invoke isolated controller */
-
-// G001: isolated automatic playback hook. Does not alter game state.
-// Invoked only after the existing lastAnimatedAtBatCount guard.
-if (window.HitLabAutoFlight && match && match.atBats.length > 0) {
-  const latest = match.atBats[match.atBats.length - 1];
-  const field = document.querySelector('.simulated-field');
-  if (field && latest) window.HitLabAutoFlight.play(field, latest.outcome);
-}
