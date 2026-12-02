@@ -1,68 +1,47 @@
 'use strict';
-// Isolated G001 automatic ball-flight controller.
-// Consumes authoritative play events only. Never calculates outcomes or mutates game state.
+// Never calculates outcomes or mutates game state.
 (() => {
-  const prefersReduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let current = null;
-  let raf = null;
-
-  function positions(outcome) {
-    // Distinct visual landing zones for each simulated outcome. Purely presentational.
-    const map = {
-      out: { x: 50, y: 48 },
-      single: { x: 66, y: 61 },
-      double: { x: 76, y: 40 },
-      triple: { x: 23, y: 38 },
-      homer: { x: 50, y: 12 }
-    };
-    return map[outcome] || map.out;
+ const positions={out:[50,48],single:[66,61],double:[76,40],triple:[23,38],homer:[50,12]};
+ let current=null, active=null;
+ function stop(){
+  if(!active)return;
+  const a=active;active=null;
+  clearTimeout(a.timer);
+  a.ball.removeEventListener('animationend',a.done);
+  a.ball.classList.remove('flight-playing');
+  a.field.classList.remove('animating');
+ }
+ function controls(){
+  for(const id of ['skipAutoFlight','replayAutoFlight']){
+   const b=document.getElementById(id);
+   if(b)b.disabled=id==='skipAutoFlight'?!active:!current;
   }
-
-  function animate(field, outcome, onDone) {
-    if (!field) return;
-    const ball = field.querySelector('.outcome-ball');
-    if (!ball) return;
-    field.dataset.outcome = outcome;
-    ball.classList.remove('flight-playing');
-    void ball.offsetWidth;
-    if (prefersReduced()) {
-      ball.style.left = positions(outcome).x + '%';
-      ball.style.top = positions(outcome).y + '%';
-      ball.style.display = 'block';
-      if (onDone) onDone();
-      return;
-    }
-    ball.classList.add('flight-playing');
-    const done = () => {
-      ball.classList.remove('flight-playing');
-      if (onDone) onDone();
-    };
-    ball.addEventListener('animationend', done, { once: true });
-  }
-
-  window.HitLabAutoFlight = {
-    play(field, outcome, onDone) {
-      if (current) this.skip();
-      current = { field, outcome };
-      animate(field, outcome, onDone);
-    },
-    skip() {
-      if (!current) return;
-      const { field, outcome } = current;
-      const ball = field.querySelector('.outcome-ball');
-      if (ball) {
-        ball.classList.remove('flight-playing');
-        const p = positions(outcome);
-        ball.style.left = p.x + '%';
-        ball.style.top = p.y + '%';
-        ball.style.display = 'block';
-      }
-      current = null;
-    },
-    replay() {
-      if (!current) return;
-      const { field, outcome } = current;
-      this.play(field, outcome);
-    }
-  };
+ }
+ function play(field,outcome){
+  stop();
+  const ball=field?.querySelector('.outcome-ball');
+  if(!ball||!positions[outcome]){controls();return;}
+  current={field,outcome};
+  field.dataset.outcome=outcome;
+  const [x,y]=positions[outcome];
+  ball.style.left=x+'%';ball.style.top=y+'%';
+  ball.style.setProperty('--flight-x',(50-x)+'cqw');
+  ball.style.setProperty('--flight-y',(94-y)+'cqh');
+  ball.style.display='block';
+  for(const el of field.querySelectorAll('.field-fielder'))el.classList.remove('lead');
+  const lead=field.querySelector({out:'.fielder-ss',single:'.fielder-2b',double:'.fielder-rf',triple:'.fielder-lf',homer:'.fielder-cf'}[outcome]);
+  if(lead)lead.classList.add('lead');
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){controls();return;}
+  const done=e=>{if(e&&e.target!==ball)return;stop();controls();};
+  active={field,ball,done,timer:setTimeout(done,1600)};
+  ball.addEventListener('animationend',done);
+  void ball.offsetWidth;
+  field.classList.add('animating');ball.classList.add('flight-playing');controls();
+ }
+ window.HitLabAutoFlight={
+  play,
+  skip(){stop();controls();},
+  replay(){if(current)play(current.field,current.outcome);},
+  reset(){stop();if(current){const ball=current.field.querySelector('.outcome-ball');if(ball){ball.style.removeProperty('left');ball.style.removeProperty('top');ball.style.removeProperty('display');ball.style.removeProperty('--flight-x');ball.style.removeProperty('--flight-y');}}current=null;controls();}
+ };
 })();
