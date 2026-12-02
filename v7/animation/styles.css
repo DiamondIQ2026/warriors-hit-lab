@@ -1,25 +1,47 @@
-/* G001 isolated animation styles — presentation only */
-.simulated-field .field-fielder {
-  transition: transform 0.6s ease-out;
+/* G002 presentation layer. Does not set background-image on .simulated-field,
+   so the page radial grass gradient stays underneath these overlays. */
+.simulated-field {container-type:size;}
+.simulated-field::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    repeating-linear-gradient(105deg,transparent 0 11%,rgba(255,255,255,.08) 11% 12.2%,transparent 12.2% 24%),
+    radial-gradient(ellipse at 50% 18%,transparent 46%,rgba(201,163,106,.55) 52%,transparent 60%),
+    radial-gradient(ellipse at 50% 92%,transparent 0 46%,rgba(0,0,0,.16) 82%);
 }
-.simulated-field.animating .field-fielder.lead {
-  transform: translate(var(--react-x, 0), var(--react-y, 0));
+.simulated-field::after{
+  content:"";position:absolute;left:7%;right:7%;top:3.5%;height:8px;z-index:1;pointer-events:none;
+  border-radius:10px 10px 2px 2px;
+  background:linear-gradient(#315844,#173528);
+  box-shadow:0 2px 0 #e7c98a,0 7px 10px #0005;
 }
+.simulated-field .infield{
+  background:radial-gradient(circle at 50% 46%,#f3e4bf 0 18%,transparent 19%),linear-gradient(165deg,#e6c48a,#a56d38);
+  box-shadow:0 0 0 3px #c99655,0 6px 10px #0003;
+}
+.simulated-field .field-foul-line{
+  width:2.5px;
+  background:linear-gradient(to top,#fffaf0 0%,#fff6e4 68%,transparent 100%);
+}
+.simulated-field .field-fielder{
+  background:radial-gradient(circle at 50% 28%,#f7fbff 0 26%,#1c4f8a 27% 62%,#e0b15a 63%);
+  box-shadow:0 1px 2px #071018cc;
+  transition:translate .45s ease-out;
+}
+.simulated-field .field-fielder.react{translate:var(--react-x,0px) var(--react-y,0px);}
+.simulated-field.animating .outcome-ball{will-change:transform;}
 @media (prefers-reduced-motion: reduce) {
   .simulated-field .field-fielder,
   .simulated-field .outcome-ball {
     transition: none !important;
     animation: none !important;
   }
+  .simulated-field .field-fielder.react{translate:none;}
 }
-
-/* Layer only. Do not set background-image on .simulated-field; the page
-   radial grass gradient must remain the field's own background. */
-.simulated-field {container-type:size; box-shadow:inset 0 0 0 4px #b6c5a5,inset 0 0 0 9px #243c31,inset 0 0 24px #0006;}
-.simulated-field::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:repeating-linear-gradient(105deg,transparent 0 11%,rgba(255,255,255,.07) 11% 12%,transparent 12% 24%);}
-/* Preserve the accepted 680ms ball-flight timing. */
-.simulated-field.animating .field-fielder.lead {animation:hitlab-react 1.1s ease-in-out;}
-@keyframes hitlab-react {50%{translate:8px -9px;}}
+/* Arc uses the page's px --flight-x/--flight-y. Duration stays the page's 0.68s. */
+@keyframes hitlab-field-flight{
+  0%{transform:translate(calc(-50% + var(--flight-x,0px)),calc(-50% + var(--flight-y,28px))) scale(.42);opacity:.25}
+  46%{transform:translate(calc(-50% + var(--flight-x,0px) * .4),calc(-50% + var(--flight-y,28px) * .32 - 14px)) scale(.78);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(1);opacity:1}
+}
 .auto-flight-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
 .auto-flight-controls button{flex:1;min-height:44px;}
-@media(prefers-reduced-motion:reduce){.simulated-field.animating .field-fielder.lead{animation:none;}}
