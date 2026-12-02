@@ -6,7 +6,8 @@
  // Deterministic outcome overrides are permitted only on loopback QA hosts.
  const localQaHost=['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
  const $=id=>document.getElementById(id);
- let match=null,zone=null,acknowledge=false,lastTurn=null,lastAnimatedAtBatCount=0;
+ let visualPlay=null;
+ let match=null,zone=null,acknowledge=false,lastTurn=null,lastAnimatedAtBatCount=0;window.HitLabAutoFlight?.reset();
  const zones=window.HitLabZoneRules.ZONES;
  if(!localQaHost){$('outcome').value='auto';$('outcome').closest('.simulated-outcome-control').hidden=true;}
  function getNames(id){return $(id).value.trim().split(/\r?\n/).map(x=>x.trim());}
@@ -264,7 +265,7 @@
     try{
      const next=api.newMatch(match.home,match.away,match.innings,match.difficulty||'standard');
      if(!persist(next))return; // Never discard final game in memory on a failed write.
-     match=next;zone=null;acknowledge=false;lastTurn=null;lastAnimatedAtBatCount=0;
+     match=next;zone=null;acknowledge=false;lastTurn=null;lastAnimatedAtBatCount=0;window.HitLabAutoFlight?.reset();
      $('event').textContent='New rematch saved. Pass the phone to the away player.';
      for(const button of zoneRoot.children){button.classList.remove('active');button.setAttribute('aria-pressed','false');}
      render();window.scrollTo(0,0);
@@ -296,7 +297,7 @@
    field.dataset.outcome=latest?.outcome||'';
    if(latest&&match.atBats.length>lastAnimatedAtBatCount){
     const marker=field.querySelector('.outcome-ball');
-    if(marker){marker.classList.remove('flight-playing');void marker.offsetWidth;marker.classList.add('flight-playing');}
+    if(window.HitLabAutoFlight){window.HitLabAutoFlight.play(field,latest.outcome,visualPlay);}else if(marker){marker.classList.remove('flight-playing');void marker.offsetWidth;marker.classList.add('flight-playing');}
     lastAnimatedAtBatCount=match.atBats.length;
    }
   }
@@ -321,6 +322,8 @@
   impactReview.dataset.ready=String(!!zone&&acknowledge&&match.status==='active');
   impactReview.textContent=zone?('Selected net zone '+(zones.indexOf(zone)+1)+' of 9 · '+$('power').value+' contact · '+(localQaHost&&$('outcome').value!=='auto'?'test-only result override':'game outcome simulated from zone, contact and handedness')):'Select a net-impact zone to record your next real tee swing.';
  }
+ $('skipAutoFlight').addEventListener('click',()=>window.HitLabAutoFlight?.skip());
+ $('replayAutoFlight').addEventListener('click',()=>window.HitLabAutoFlight?.replay());
  $('turn').addEventListener('click',()=>{if(match&&match.status==='active'){acknowledge=true;render();}});
  $('start').onclick=()=>{
   try{
@@ -328,7 +331,7 @@
    const away=api.createProfile({id:'maddon',name:$('awayName').value,team:$('awayTeam').value,hand:$('awayHand').value,lineup:getNames('awayLineup')});
    const candidate=api.newMatch(home,away,Number($('innings').value),$('difficulty').value);
    if(!persist(candidate)){$('setupError').textContent='Game not started: V7 save unavailable.';return;}
-   match=candidate;lastAnimatedAtBatCount=0;zone=null;lastTurn=null;acknowledge=false;$('event').textContent='';
+   match=candidate;lastAnimatedAtBatCount=0;window.HitLabAutoFlight?.reset();zone=null;lastTurn=null;acknowledge=false;$('event').textContent='';
    $('setupError').textContent='';render();
   }catch(e){$('setupError').textContent=e.message;}
  };
@@ -355,6 +358,7 @@
    if(executed.warning){window.__hitLabTransitionWarning=executed.warning;console.warn('V7 transition observation:',executed.warning);}
    const updatedMatch=executed.next;
    if(!persist(updatedMatch))return;
+   visualPlay={before:[...match.bases],after:[...updatedMatch.bases],runs:updatedMatch.atBats[updatedMatch.atBats.length-1].runs};
    match=updatedMatch;
    $('event').textContent='Real tee swing recorded · Net zone '+(zones.indexOf(zone)+1)+' of 9 · '+$('power').value+' contact. Simulated game result: '+simulated+'.';
    $('viewFlight').dataset.url='./preview.html?'+new URLSearchParams({zone,contact:$('power').value,outcome:simulated,hand:(old.playerId===match.home.id?match.home:match.away).hand}).toString();
@@ -395,7 +399,7 @@
    $('event').textContent='V7 match could not be reset. Saved game preserved; free storage or retry.';
    return;
   }
-  match=null;zone=null;lastTurn=null;acknowledge=false;lastAnimatedAtBatCount=0;
+  match=null;zone=null;lastTurn=null;acknowledge=false;lastAnimatedAtBatCount=0;window.HitLabAutoFlight?.reset();
   $('event').textContent='';render();
  };
  setDefaults();

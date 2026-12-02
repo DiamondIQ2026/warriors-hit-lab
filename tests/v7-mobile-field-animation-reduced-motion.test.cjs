@@ -20,6 +20,12 @@ test('mobile simulated field shows result-specific flight with accessible reduce
    assert.equal(animation.duration,'0.68s');
    assert.equal(animation.offset,'-54px');
    const before=await page.evaluate(()=>localStorage.getItem('warriors-hit-lab-v7-multiplayer-prototype'));
+   await page.locator('#replayAutoFlight').click();
+   await page.locator('#skipAutoFlight').evaluate(el=>el.click());
+   assert.equal(await marker.evaluate(el=>el.classList.contains('flight-playing')),false);
+   await page.locator('#replayAutoFlight').click();
+   assert.equal(await marker.evaluate(el=>el.classList.contains('flight-playing')),true);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('warriors-hit-lab-v7-multiplayer-prototype')),before);
    await page.emulateMedia({reducedMotion:'reduce'});
    assert.equal(await marker.evaluate(el=>getComputedStyle(el).animationName),'none');
    assert.equal(await page.evaluate(()=>localStorage.getItem('warriors-hit-lab-v7-multiplayer-prototype')),before);
