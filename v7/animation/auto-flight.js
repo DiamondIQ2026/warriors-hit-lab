@@ -31,15 +31,15 @@
   // Render only presentation paths; the committed engine snapshot owns scoring.
   for(const start of origins.sort((a,b)=>b-a)){
    const end=Math.min(4,start+steps);
-   if(end===4&&credited--<=0)continue;
+   if(end===4){if(credited<=0)continue;credited--;}
    if(end<4&&!snapshot.after[end-1])continue;
    const el=document.createElement('span');el.className='visual-runner';
    const [x,y]=points[end];el.style.left=x+'%';el.style.top=y+'%';
    field.appendChild(el);
    if(motion&&steps&&el.animate){
-    el.animate(points.slice(start,end+1).map(([px,py])=>({left:px+'%',top:py+'%'})),{duration:650,easing:'linear'});
+    el.animate(points.slice(start,end+1).map(([px,py])=>({left:px+'%',top:py+'%'})),{duration:Math.min(650,220*(end-start)),easing:'linear'});
    }
-   if(end===4)el.classList.add('visual-scored');
+   if(end===4){el.classList.add('visual-scored');el.style.setProperty('--score-lane',String(credited));}
   }
   if(snapshot.runs||outcome==='homer'){
    const banner=document.createElement('span');banner.className='visual-celebration';
@@ -63,7 +63,7 @@
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   runners(field,outcome,snapshot,!reduced);
   if(reduced){controls();return;}
-  const done=e=>{if(e&&e.target!==ball)return;stop();controls();};
+  const done=e=>{if(active?.done!==done||(e&&e.target!==ball))return;stop();controls();};
   active={field,ball,done,timer:setTimeout(done,1600)};
   ball.addEventListener('animationend',done);
   void ball.offsetWidth;
