@@ -321,6 +321,8 @@
   impactReview.dataset.ready=String(!!zone&&acknowledge&&match.status==='active');
   impactReview.textContent=zone?('Selected net zone '+(zones.indexOf(zone)+1)+' of 9 · '+$('power').value+' contact · '+(localQaHost&&$('outcome').value!=='auto'?'test-only result override':'game outcome simulated from zone, contact and handedness')):'Select a net-impact zone to record your next real tee swing.';
  }
+ $('skipAutoFlight').addEventListener('click',()=>window.HitLabAutoFlight?.skip());
+ $('replayAutoFlight').addEventListener('click',()=>window.HitLabAutoFlight?.replay());
  $('turn').addEventListener('click',()=>{if(match&&match.status==='active'){acknowledge=true;render();}});
  $('start').onclick=()=>{
   try{
