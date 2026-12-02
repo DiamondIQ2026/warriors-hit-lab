@@ -30,3 +30,7 @@
 .auto-flight-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
 .auto-flight-controls button{flex:1;min-height:44px;}
 @media(prefers-reduced-motion:reduce){.simulated-field.animating .field-fielder.lead{animation:none;}}
+
+.simulated-field .visual-runner{position:absolute;z-index:4;width:9px;height:13px;border-radius:5px;background:#ffcf66;border:1px solid #fff;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 1px 4px #0009}
+.simulated-field .visual-scored{opacity:.45}
+.simulated-field .visual-celebration{position:absolute;z-index:5;left:50%;top:5%;transform:translateX(-50%);padding:4px 9px;border-radius:5px;background:#132b40e8;color:#ffe3a1;font:bold 11px system-ui;white-space:nowrap;pointer-events:none}
