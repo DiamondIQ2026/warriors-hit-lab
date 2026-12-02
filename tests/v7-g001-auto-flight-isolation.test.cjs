@@ -31,3 +31,23 @@ api.play(field,'single');api.play(field,'double');assert.equal(listeners.size,1)
 reduced=true;api.play(field,'homer');assert.equal(listeners.size,0);assert(!ball.classList.contains('flight-playing'));
 api.reset();assert(buttons.replayAutoFlight.disabled);
 console.log('G001 controller lifecycle checks passed');
+
+// Exercise visual-only runner paths with a DOM-like fixture.
+const nodes=[];
+const doc={getElementById:id=>buttons[id],createElement:()=>({style:{setProperty(){}},classList:classes(),remove(){nodes.splice(nodes.indexOf(this),1)},animate(frames){this.frames=frames}})};
+const visualField={...field,appendChild:n=>nodes.push(n),querySelectorAll:s=>s.includes('visual-runner')?[...nodes]:[]};
+const w={matchMedia:()=>({matches:false})};
+vm.runInNewContext(src,{window:w,document:doc,setTimeout:()=>1,clearTimeout:()=>{}});
+for(const [outcome,after,runs] of [['out',[true,true,true],0],['single',[true,true,true],1],['double',[false,true,true],2],['triple',[false,false,true],3],['homer',[false,false,false],4]]){
+ const snapshot={before:[true,true,true],after,runs};const original=JSON.stringify(snapshot);
+ w.HitLabAutoFlight.play(visualField,outcome,snapshot);
+ assert.equal(nodes.filter(n=>n.className==='visual-runner').length,after.filter(Boolean).length+runs);
+ assert.equal(nodes.filter(n=>n.className==='visual-celebration').length,runs?1:0);
+ w.HitLabAutoFlight.skip();w.HitLabAutoFlight.replay();assert.equal(JSON.stringify(snapshot),original);
+ w.HitLabAutoFlight.reset();assert.equal(nodes.length,0);
+}
+// Walk-off credit may be less than potential advancement.
+w.HitLabAutoFlight.play(visualField,'double',{before:[true,true,true],after:[false,true,true],runs:1});
+assert.equal(nodes.filter(n=>n.classList.contains('visual-scored')).length,1);
+w.HitLabAutoFlight.reset();
+console.log('Visual runner outcome and credited-run checks passed');
