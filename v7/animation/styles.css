@@ -13,7 +13,10 @@
   }
 }
 
-.simulated-field {container-type:size; background-image:repeating-linear-gradient(105deg,#ffffff08 0 12%,#0000000a 12% 24%);box-shadow:inset 0 0 0 4px #b6c5a5,inset 0 0 0 9px #243c31,inset 0 0 24px #0006;}
+/* Layer only. Do not set background-image on .simulated-field; the page
+   radial grass gradient must remain the field's own background. */
+.simulated-field {container-type:size; box-shadow:inset 0 0 0 4px #b6c5a5,inset 0 0 0 9px #243c31,inset 0 0 24px #0006;}
+.simulated-field::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:repeating-linear-gradient(105deg,transparent 0 11%,rgba(255,255,255,.07) 11% 12%,transparent 12% 24%);}
 /* Preserve the accepted 680ms ball-flight timing. */
 .simulated-field.animating .field-fielder.lead {animation:hitlab-react 1.1s ease-in-out;}
 @keyframes hitlab-react {50%{translate:8px -9px;}}
