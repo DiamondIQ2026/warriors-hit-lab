@@ -6,6 +6,7 @@
  // Deterministic outcome overrides are permitted only on loopback QA hosts.
  const localQaHost=['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
  const $=id=>document.getElementById(id);
+ let visualPlay=null;
  let match=null,zone=null,acknowledge=false,lastTurn=null,lastAnimatedAtBatCount=0;window.HitLabAutoFlight?.reset();
  const zones=window.HitLabZoneRules.ZONES;
  if(!localQaHost){$('outcome').value='auto';$('outcome').closest('.simulated-outcome-control').hidden=true;}
@@ -296,7 +297,7 @@
    field.dataset.outcome=latest?.outcome||'';
    if(latest&&match.atBats.length>lastAnimatedAtBatCount){
     const marker=field.querySelector('.outcome-ball');
-    if(window.HitLabAutoFlight){window.HitLabAutoFlight.play(field,latest.outcome);}else if(marker){marker.classList.remove('flight-playing');void marker.offsetWidth;marker.classList.add('flight-playing');}
+    if(window.HitLabAutoFlight){window.HitLabAutoFlight.play(field,latest.outcome,visualPlay);}else if(marker){marker.classList.remove('flight-playing');void marker.offsetWidth;marker.classList.add('flight-playing');}
     lastAnimatedAtBatCount=match.atBats.length;
    }
   }
@@ -357,6 +358,7 @@
    if(executed.warning){window.__hitLabTransitionWarning=executed.warning;console.warn('V7 transition observation:',executed.warning);}
    const updatedMatch=executed.next;
    if(!persist(updatedMatch))return;
+   visualPlay={before:[...match.bases],after:[...updatedMatch.bases],runs:updatedMatch.atBats[updatedMatch.atBats.length-1].runs};
    match=updatedMatch;
    $('event').textContent='Real tee swing recorded · Net zone '+(zones.indexOf(zone)+1)+' of 9 · '+$('power').value+' contact. Simulated game result: '+simulated+'.';
    $('viewFlight').dataset.url='./preview.html?'+new URLSearchParams({zone,contact:$('power').value,outcome:simulated,hand:(old.playerId===match.home.id?match.home:match.away).hand}).toString();
