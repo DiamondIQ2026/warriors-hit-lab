@@ -25,8 +25,7 @@
   field.dataset.outcome=outcome;
   const [x,y]=positions[outcome];
   ball.style.left=x+'%';ball.style.top=y+'%';
-  ball.style.setProperty('--flight-x',(50-x)+'cqw');
-  ball.style.setProperty('--flight-y',(94-y)+'cqh');
+  // Keep established outcome-specific CSS pixel offsets.
   ball.style.display='block';
   for(const el of field.querySelectorAll('.field-fielder'))el.classList.remove('lead');
   const lead=field.querySelector({out:'.fielder-ss',single:'.fielder-2b',double:'.fielder-rf',triple:'.fielder-lf',homer:'.fielder-cf'}[outcome]);
